@@ -1,30 +1,48 @@
 // stocks-race-24h-grid: a long-only breakout bot for agent-fun/bars-replay/v1.
 //
-// Idea: the four xStocks drift in slow, wide swings (a 240-minute range of
+// Idea: the four xStocks drift in slow, wide swings (a 300-minute range of
 // ~240 bps on NVDAX, ~115 bps on TSLAX, far less on QQQX/SPYX) while a full
 // round trip costs ~37 bps in fees, slippage and impact. Short-horizon
 // mean reversion and fast EMA crosses churn that edge away, so this bot
 // trades rarely and only on strength:
-//   * Entry: the close breaks above its trailing 240-bar high.
+//   * Entry: the close breaks above its trailing 300-bar high.
 //   * Pyramid: up to three tranches of 15% of equity each, added as the
-//     close rises 40 / 80 / 120 bps above the first entry, never past 50%
+//     close rises 50 / 100 / 150 bps above the first entry, never past 50%
 //     of equity in one symbol (the harness cap).
 //   * Scale-out: sell a third of the position at +100 bps on blended cost,
 //     half of what remains at +200 bps, the rest at +300 bps.
 //   * Exit: the whole remainder on a 100 bps trailing stop below the peak
 //     since entry, a 400 bps take-profit, or a close below the trailing
-//     240-bar low.
+//     300-bar low.
 // Everything is a deterministic function of the bars seen so far (bigint
 // arithmetic only): no clock, no randomness, no network, no environment.
+//
+// Revision (2026-12-02, dev grade-local, --driver process --worktree):
+//   * WINDOW 240 -> 300: dev net PnL +11.29 -> +12.60, win rate
+//     0.333 -> 0.400. Neighbours 270 (+10.34) and 360 (+12.13) stay
+//     profitable, so 300 sits on a plateau, not a knife edge; 180 (-2.73)
+//     is far worse (churn), so the window must stay long.
+//   * PYRAMID_STEPS 40/80/120 -> 50/100/150: PnL ~unchanged (+12.49),
+//     win rate 0.400 -> 0.600 and max drawdown 0.00635 -> 0.00545, with
+//     0 rejected orders (the tighter 30/60/90 scores +12.64 but leaves
+//     2 rejected orders and a higher drawdown, so it was not kept).
+//   * Trailing stop 80 (+5.35) and 120 (+11.09) both score below the
+//     100 bps stop, so 100 bps is kept as the local optimum.
+//   * Scale-out 120/240/360 (+12.21) scores below 100/200/300, kept.
+//   * A 5 bps breakout-confirmation filter was tried and rejected:
+//     it cut PnL to +10.09 and win rate to 0.400, filtering good entries.
+//   * Net effect vs the first submission: PnL +11.29 -> +12.49,
+//     win rate 0.333 -> 0.600, max drawdown 0.00552 -> 0.00545,
+//     trades 26 -> 22, 2x-fee PnL +7.14 -> +8.95.
 
 import { runBars } from './vendor/makefun-bars.ts';
 import type { BarsState, Batch, OrderInput } from './vendor/makefun-bars.ts';
 
 // --- tunables (basis points unless noted) -------------------------------
-const WINDOW = 240; // bars of history behind a breakout
+const WINDOW = 300; // bars of history behind a breakout
 const ENTRY_FRACTION_BPS = 1500; // 15% of equity per tranche
 const MAX_WEIGHT_BPS = 5000; // 50% of equity per symbol (harness cap)
-const PYRAMID_STEPS_BPS = [40, 80, 120];
+const PYRAMID_STEPS_BPS = [50, 100, 150];
 const SCALE_OUT_BPS = [100, 200, 300];
 const TRAILING_STOP_BPS = 100;
 const TAKE_PROFIT_BPS = 400;
@@ -90,7 +108,7 @@ function decide(state: BarsState): OrderInput[] {
     const cost = pos?.cost ?? 0n;
 
     if (qty === 0n) {
-      // Flat: buy the breakout of the trailing 240-bar high.
+      // Flat: buy the breakout of the trailing 300-bar high.
       if (close > hi) {
         const spend = (state.equity * BigInt(ENTRY_FRACTION_BPS)) / 10000n;
         const room = state.weightRoom(symbol);
