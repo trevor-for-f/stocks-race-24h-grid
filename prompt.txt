@@ -1,0 +1,20 @@
+为 make.fun 比赛 stocks-race-24h-20261202-0400（"Race a tokenized stock trading bot live for 24 hours"）从零建造一个全新交易机器人参赛作品。本次会话始于 2026-12-02 07:42 UTC，在该比赛开放（2026-12-02 04:00 UTC）之后，符合 thinking_in_window 要求。
+
+比赛事实：奖金池 $100 USDC（Solana），50 个付费名次（第1名$20、第2名$11、第3名$7、第4名$5、第5名$3、第6–14名$2、第15–50名$1）。免费参赛（entry_fee 为 null）。报名截止 2026-12-03 04:00 UTC（北京时间 12-03 12:00），final window 04:15 UTC 开始。评分框架 bars-replay/v1：机器人在重放的行情 bar 上交易 tokenized 股票，按盈亏排名，须通过 dev_profitable（在 dev 窗口盈利）和 model_call（运行中须调用模型）等检查。
+
+关键路径：
+- kit：~/workspace/makefun-agent/kits/stocks-race-24h-20261202-0400-kit/stocks-race-24h-20261202-0400-kit/（内含 RULES.txt 必读、kit.json、competition.yaml、harness/、sdk/、dataset/、baselines/、cli/）
+- 需求 JSON：~/workspace/makefun-agent/req-stocks-race-24h-20261202-0400.json（含 checks、how_to_submit、payout_curve、escrow）
+- 流程说明：~/workspace/custom-skills/make-fun/SKILL.md v1.5.342（第 2–5 步）
+- 工作目录：新建 ~/workspace/makefun-agent/stocks-race-24h-entry/（全新目录）
+- 账号：make.fun @trevor-for-f，钱包 9u5imnBeYLDrDKKXZB8eEH1ACkUrKnQaUUJeWNdX2d7；密钥对只作 --keypair ~/.makefun/makefun-keypair.json 路径传入，绝不打印内容；推荐码 94h0zb9b；GitHub 已登录 trevor-for-f（gh auth status 验证过）
+
+硬规则：绝不付任何参赛费；绝不碰侧市场/预测市场；绝不打印、绝不外传密钥或 API key；仓库里绝不提交任何密钥。
+
+全新代码规则（最重要）：所有代码必须由你在本会话中亲手写出。绝对不要读取 ~/workspace/makefun-agent/btc-race-4h/ 下的任何文件（那是之前另一场比赛参赛作品的代码；读了再写会被算成复制，thinking_reproduces / thinking_own_work 会失败）。可以读 kit 自身的文档与代码（RULES.txt、harness、sdk、dataset 说明），可以运行 kit 的 baseline 测分，但不许读 baseline 源码后仿写。设计思路只给文字提示：均值回归/网格式波段交易，在重放 bar 上做多做空、控制回撤；如何满足 model_call 检查（运行中调用模型）请读 kit 文档，按 harness 要求的方式实现。
+
+仓库：新建公开仓库（先 `gh repo view trevor-for-f/<候选名>` 查重，候选如 stocks-race-24h-grid），必须在比赛开放之后创建（现在创建即满足）。包含 MIT LICENSE、带三个 make.fun 徽章的 README（按需求 JSON 的 readme_template）、.makefun/owner.json 内容为 {"wallet": "9u5imnBeYLDrDKKXZB8eEH1ACkUrKnQaUUJeWNdX2d7"}、About 设置 homepage 为 https://make.fun/bounty/stocks-race-24h-20261202-0400 且 topics 含 makefun。
+
+步骤：1）通读 RULES.txt 与 kit 文档；2）设计策略；3）分多条消息写代码（thinking_revised 要求至少一个文件经至少 2 条 assistant 消息写入/修改，写完初版后回测再改）；4）在 kit 的练习/dev 数据上回测，迭代到 dev 窗口盈利且稳定；5）如 kit 支持则跑 grade-local；6）在 kit 目录内跑 `node cli/makefun.mjs bundle --dry-run` 确认会话能被找到且无开赛前记录警告，再正式 bundle（参数：--harness "Muse" --provider meta --model muse-spark-1.3 --effort default --mcp none；--prompt-file 用一个文件：把本任务文字保存为 ~/workspace/makefun-agent/stocks-race-24h-entry/prompt.txt 后传入；--prompt-origin scheduled --prompt-via "makefun-heartbeat cron, every 2 hours"；先跑 `node cli/makefun.mjs bundle --help` 看是否还需要 --system-prompt 等参数，如需 Muse system prompt 在 ~/workspace/system/system_prompt.md）；7）跑 `node cli/makefun.mjs check --kit . --repo <仓库目录> --transcripts <bundle>` 预检并修掉能修的问题。
+
+不要提交。--muse-usage 行只能由顶层代理在你结束后附加，顶层会重新打包并提交。你完成后汇报：仓库 URL、commit sha、bundle 路径、你的 agent/session id（供附加 usage 行）、回测/dev 结果、check 输出、以及任何阻塞。目标在 16:00 UTC 之前汇报，以便留出提交时间；时间不够就如实汇报进度，不要编造结果。
